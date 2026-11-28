@@ -2,7 +2,7 @@ import { musicApi } from '@shared/api/music-api'
 import { storageService } from '@shared/services/storageService'
 import { deduplicateSongs } from '@shared/utils/formatters'
 import { isSongInLanguage } from '@shared/utils/relevance'
-import { ChevronLeft, ChevronRight, Globe, Heart, Play, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Globe, Heart, Play } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 import { ErrorBanner } from '../components/ErrorBanner'
 import { FeaturedPlaylistCard } from '../components/FeaturedPlaylistCard'
@@ -199,7 +199,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   userProfile,
   selectedLanguage: propLanguage,
   onSelectLanguage,
-  onOpenSearch,
   listeningHistory = [],
   onSeeAllNewReleases,
   picksSongs: propPicks,
@@ -632,28 +631,6 @@ export const HomePage: React.FC<HomePageProps> = ({
           </span>
         </a>
       )}
-
-      {/* 2. Full Width Search Bar */}
-      <div
-        onClick={onOpenSearch}
-        style={{
-          width: '100%',
-          padding: '14px 18px',
-          borderRadius: '16px',
-          background: 'var(--surface-card)',
-          border: '1.5px solid var(--border-subtle)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-          cursor: 'pointer',
-          transition: 'all 0.2s ease'
-        }}
-      >
-        <Search size={20} style={{ color: 'var(--isai-lime)' }} />
-        <span style={{ fontSize: '14px', color: 'var(--text-muted)', fontWeight: 500 }}>
-          Search songs, artists, albums…
-        </span>
-      </div>
 
       {/* 3. Continue Listening (Hidden if no history) */}
       {actualHistory.length > 0 && (

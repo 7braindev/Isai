@@ -114,6 +114,7 @@ android-app/.idea/
 .idea/
 *.iml
 *.jks
+ISAI*.apk
 .firebase/
 web/public/*.bin
 web/public/*.dat

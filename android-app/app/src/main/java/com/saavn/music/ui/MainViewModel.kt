@@ -3113,20 +3113,68 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     .replace(Regex("(?i)\\b(official\\s*(video|audio|lyric(al)?\\s*video)?|lyric(al)?\\s*video|video\\s*song|full\\s*song|audio\\s*song|hd\\s*video)\\b"), "")
                     .trim()
 
+                val songMood = com.saavn.music.util.RelevanceEngine.detectSongMood(song)
+                val songEra = com.saavn.music.util.RelevanceEngine.detectSongEra(song)?.let { "$it " } ?: ""
                 val primaryArtist = com.saavn.music.util.RelevanceEngine.extractPrimaryArtist(song.channelTitle)
+                val artistPrefix = if (primaryArtist.isNotBlank() && primaryArtist != "Tamil Artist") "$primaryArtist " else ""
 
-                // Exact Home screen "Similar to [Track]" query builder
+                // Category-First Recommendation Queries: Fetch tracks matching the song's exact MOOD/GENRE
                 val dynamicQueries = mutableListOf<String>()
-                if (cleanTitle.isNotBlank()) {
-                    dynamicQueries.add("$cleanTitle $primaryLang")
-                    dynamicQueries.add(com.saavn.music.util.RelevanceEngine.getRelevantSearchQuery(song, primaryLang))
-                }
-                if (primaryArtist.isNotBlank() && primaryArtist != "Tamil Artist") {
-                    dynamicQueries.add("$primaryArtist $primaryLang hits")
-                    dynamicQueries.add("$primaryArtist $primaryLang songs")
+
+                // 1. Primary Category/Mood Query
+                dynamicQueries.add(com.saavn.music.util.RelevanceEngine.getRelevantSearchQuery(song, primaryLang))
+
+                // 2. Focused Category Queries based on Mood (Love, Kuthu, Sad, Mass, etc.)
+                when (songMood) {
+                    com.saavn.music.util.SongMood.MELODY_ROMANCE -> {
+                        dynamicQueries.add("$primaryLang ${songEra}romantic love melody hit songs")
+                        dynamicQueries.add("$primaryLang ${songEra}feel good love melodies $artistPrefix")
+                        dynamicQueries.add("$primaryLang evergreen romantic love hits")
+                    }
+                    com.saavn.music.util.SongMood.PARTY_KUTHU -> {
+                        dynamicQueries.add("$primaryLang ${songEra}party kuthu dance songs")
+                        dynamicQueries.add("$primaryLang ${songEra}dappan kuthu fast beat songs $artistPrefix")
+                        dynamicQueries.add("$primaryLang top kuthu celebration dance hits")
+                    }
+                    com.saavn.music.util.SongMood.GANA_FOLK -> {
+                        dynamicQueries.add("$primaryLang ${songEra}gana songs super hit")
+                        dynamicQueries.add("$primaryLang ${songEra}marana gana kuthu hits $artistPrefix")
+                        dynamicQueries.add("$primaryLang local chennai gana folk songs")
+                    }
+                    com.saavn.music.util.SongMood.SAD_HEARTBREAK -> {
+                        dynamicQueries.add("$primaryLang ${songEra}sad breakup emotional hit songs")
+                        dynamicQueries.add("$primaryLang ${songEra}heartbreak feeling songs $artistPrefix")
+                        dynamicQueries.add("$primaryLang soul sad pain melody songs")
+                    }
+                    com.saavn.music.util.SongMood.INTRO_MASS -> {
+                        dynamicQueries.add("$primaryLang ${songEra}mass hero intro entry hit songs")
+                        dynamicQueries.add("$primaryLang ${songEra}mass action bgm hero songs $artistPrefix")
+                        dynamicQueries.add("$primaryLang mass energy anthems")
+                    }
+                    com.saavn.music.util.SongMood.MOTIVATION_INSPIRING -> {
+                        dynamicQueries.add("$primaryLang ${songEra}motivational inspiring confidence songs")
+                        dynamicQueries.add("$primaryLang ${songEra}workout gym success energetic songs")
+                    }
+                    com.saavn.music.util.SongMood.DEVOTIONAL -> {
+                        dynamicQueries.add("$primaryLang devotional bakthi songs temple prayers")
+                        dynamicQueries.add("$primaryLang $artistPrefix devotional god songs")
+                    }
+                    com.saavn.music.util.SongMood.GENERAL -> {
+                        if (primaryArtist.isNotBlank() && primaryArtist != "Tamil Artist") {
+                            dynamicQueries.add("$primaryArtist $primaryLang ${songEra}hit songs")
+                            dynamicQueries.add("$primaryArtist $primaryLang best songs")
+                        } else {
+                            dynamicQueries.add("$primaryLang ${songEra}top trending hit songs")
+                            dynamicQueries.add("$primaryLang ${songEra}popular music hits")
+                        }
+                    }
                 }
 
-                android.util.Log.i("ISAI_PLAYER", "[MainViewModel] Loading similar queue for: '${song.title}' with queries: $dynamicQueries")
+                if (primaryArtist.isNotBlank() && primaryArtist != "Tamil Artist" && dynamicQueries.size < 4) {
+                    dynamicQueries.add("$primaryArtist $primaryLang hit songs")
+                }
+
+                android.util.Log.i("ISAI_PLAYER", "[MainViewModel] Loading category queue for: '${song.title}' [Mood=$songMood] with queries: $dynamicQueries")
 
                 val searchDeferred = dynamicQueries.take(4).map { q ->
                     async {
@@ -3135,8 +3183,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 val rawFetched = searchDeferred.awaitAll().flatten()
 
-                val pool = if (rawFetched.size < 15 && cleanTitle.isNotBlank()) {
-                    val ytFallback = ytRepo.searchSongs("$cleanTitle $primaryLang", maxResults = 25).getOrDefault(emptyList())
+                val pool = if (rawFetched.size < 15) {
+                    val fallbackQuery = com.saavn.music.util.RelevanceEngine.getRelevantSearchQuery(song, primaryLang)
+                    val ytFallback = ytRepo.searchSongs(fallbackQuery, maxResults = 25).getOrDefault(emptyList())
                     (rawFetched + ytFallback).distinctBy { it.videoId }
                 } else {
                     rawFetched.distinctBy { it.videoId }

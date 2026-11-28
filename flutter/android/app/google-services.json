@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "995240299930",
+    "project_id": "isai-49b51",
+    "firebase_url": "https://isai-49b51-default-rtdb.firebaseio.com",
+    "storage_bucket": "isai-49b51.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:995240299930:android:a0c325a216239fa21b7e23",
+        "android_client_info": {
+          "package_name": "com.company.isai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBOhY_AQODdBTAj4gSsImvwLiuG92UrTeA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

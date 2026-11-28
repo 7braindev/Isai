@@ -46,17 +46,17 @@ data class IsaiColors(
 )
 
 val DarkThemePalette = IsaiColors(
-    background = Color(0xFF0F141C),
-    surface = Color(0xFF161C26),
-    surfaceVariant = Color(0xFF1E2634),
-    surfaceGlass = Color(0xEB161C26),
-    border = Color(0x338B5CF6),
-    borderSubtle = Color(0x26FFFFFF),
+    background = Color(0xFF080B1E),
+    surface = Color(0xFF1E1B3A),
+    surfaceVariant = Color(0xFF262348),
+    surfaceGlass = Color(0xEB1E1B3A),
+    border = Color(0x33A855F7),
+    borderSubtle = Color(0x26C7D2FE),
     textPrimary = Color(0xFFF8FAFC),
-    textSecondary = Color(0xFFCBD5E1),
-    textMuted = Color(0xFF94A3B8),
-    primaryAccent = Color(0xFF8B5CF6),
-    secondaryAccent = Color(0xFF06B6D4),
+    textSecondary = Color(0xFFC7D2FE),
+    textMuted = Color(0x99C7D2FE),
+    primaryAccent = Color(0xFFA855F7),
+    secondaryAccent = Color(0xFFFFD6E8),
     isDark = true
 )
 

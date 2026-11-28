@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -87,6 +88,12 @@ fun SearchScreen(
     val results by viewModel.searchResults.collectAsState()
     val searchPlaylists by viewModel.searchPlaylists.collectAsState()
     var selectedResultTab by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(query) {
+        if (query.isBlank()) {
+            selectedResultTab = 0
+        }
+    }
     val favorites by viewModel.favorites.collectAsState()
     val isSearching by viewModel.isSearching.collectAsState()
     val searchError by viewModel.searchError.collectAsState()
@@ -213,6 +220,88 @@ fun SearchScreen(
             )
         }
 
+        // Songs vs Playlists Filter Options (Shown right under search bar when query is active)
+        if (query.isNotBlank()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Songs Filter Option
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(if (selectedResultTab == 0) NeonCyan else DarkSurfaceGlass)
+                        .border(1.dp, if (selectedResultTab == 0) NeonCyan else GlassBorderSubtle, RoundedCornerShape(20.dp))
+                        .clickable { selectedResultTab = 0 }
+                        .padding(horizontal = 16.dp, vertical = 7.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "🎵 Songs",
+                            color = if (selectedResultTab == 0) DarkBackground else TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (!isSearching && results.isNotEmpty()) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (selectedResultTab == 0) DarkBackground.copy(alpha = 0.25f) else NeonCyan.copy(alpha = 0.2f))
+                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = "${results.size}",
+                                    color = if (selectedResultTab == 0) DarkBackground else NeonCyan,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Playlists Filter Option
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(if (selectedResultTab == 1) NeonCyan else DarkSurfaceGlass)
+                        .border(1.dp, if (selectedResultTab == 1) NeonCyan else GlassBorderSubtle, RoundedCornerShape(20.dp))
+                        .clickable { selectedResultTab = 1 }
+                        .padding(horizontal = 16.dp, vertical = 7.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "📂 Playlists",
+                            color = if (selectedResultTab == 1) DarkBackground else TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (!isSearching && searchPlaylists.isNotEmpty()) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (selectedResultTab == 1) DarkBackground.copy(alpha = 0.25f) else NeonCyan.copy(alpha = 0.2f))
+                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = "${searchPlaylists.size}",
+                                    color = if (selectedResultTab == 1) DarkBackground else NeonCyan,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(2.dp))
+        }
+
         // Language Filter Chips
         Row(
             modifier = Modifier
@@ -249,115 +338,36 @@ fun SearchScreen(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        // Quick Search Chips
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp)
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Spacer(modifier = Modifier.width(14.dp))
-            quickQueries.forEach { q ->
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(DarkSurfaceGlass)
-                        .border(1.dp, GlassBorderSubtle, RoundedCornerShape(16.dp))
-                        .clickable { viewModel.onSearchQueryChanged(q) }
-                        .padding(horizontal = 14.dp, vertical = 7.dp)
-                ) {
-                    Text(
-                        text = q,
-                        color = TextPrimary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(14.dp))
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        // Songs vs Playlists Segmented Tab Switcher (Visible when searching)
-        if (query.isNotBlank() && !isSearching) {
+        // Quick Search Chips (Visible only in initial explore state when query is blank)
+        if (query.isBlank()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(vertical = 4.dp)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Songs Tab
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(if (selectedResultTab == 0) NeonCyan else DarkSurfaceGlass)
-                        .border(1.dp, if (selectedResultTab == 0) NeonCyan else GlassBorderSubtle, RoundedCornerShape(20.dp))
-                        .clickable { selectedResultTab = 0 }
-                        .padding(horizontal = 16.dp, vertical = 7.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(modifier = Modifier.width(14.dp))
+                quickQueries.forEach { q ->
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(DarkSurfaceGlass)
+                            .border(1.dp, GlassBorderSubtle, RoundedCornerShape(16.dp))
+                            .clickable { viewModel.onSearchQueryChanged(q) }
+                            .padding(horizontal = 14.dp, vertical = 7.dp)
+                    ) {
                         Text(
-                            text = "🎵 Songs",
-                            color = if (selectedResultTab == 0) DarkBackground else TextPrimary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                            text = q,
+                            color = TextPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
                         )
-                        if (results.isNotEmpty()) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(if (selectedResultTab == 0) DarkBackground.copy(alpha = 0.25f) else NeonCyan.copy(alpha = 0.2f))
-                                    .padding(horizontal = 6.dp, vertical = 1.dp)
-                            ) {
-                                Text(
-                                    text = "${results.size}",
-                                    color = if (selectedResultTab == 0) DarkBackground else NeonCyan,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
                     }
                 }
-
-                // Playlists Tab
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(if (selectedResultTab == 1) NeonCyan else DarkSurfaceGlass)
-                        .border(1.dp, if (selectedResultTab == 1) NeonCyan else GlassBorderSubtle, RoundedCornerShape(20.dp))
-                        .clickable { selectedResultTab = 1 }
-                        .padding(horizontal = 16.dp, vertical = 7.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "📂 Playlists",
-                            color = if (selectedResultTab == 1) DarkBackground else TextPrimary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        if (searchPlaylists.isNotEmpty()) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(if (selectedResultTab == 1) DarkBackground.copy(alpha = 0.25f) else NeonCyan.copy(alpha = 0.2f))
-                                    .padding(horizontal = 6.dp, vertical = 1.dp)
-                            ) {
-                                Text(
-                                    text = "${searchPlaylists.size}",
-                                    color = if (selectedResultTab == 1) DarkBackground else NeonCyan,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
-                    }
-                }
+                Spacer(modifier = Modifier.width(14.dp))
             }
+            Spacer(modifier = Modifier.height(4.dp))
         }
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -448,8 +458,8 @@ fun SearchScreen(
             }
         } else if (query.isNotBlank()) {
             if (selectedResultTab == 0) {
-                // ── 3. SONGS TAB (with Related Playlists quick carousel at top) ──
-                if (results.isEmpty() && searchPlaylists.isEmpty()) {
+                // ── 3. SONGS TAB (Songs ONLY - No playlists shown here) ──
+                if (results.isEmpty()) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -469,12 +479,33 @@ fun SearchScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "We couldn't find any songs matching \"$query\". Check spelling or try searching another keyword.",
+                                text = if (searchPlaylists.isNotEmpty()) {
+                                    "We couldn't find individual songs matching \"$query\". Switch to the Playlists tab to view matching playlists."
+                                } else {
+                                    "We couldn't find any songs matching \"$query\". Check spelling or try searching another keyword."
+                                },
                                 color = TextMuted,
                                 fontSize = 13.sp,
                                 textAlign = TextAlign.Center,
                                 lineHeight = 18.sp
                             )
+                            if (searchPlaylists.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(NeonCyan)
+                                        .clickable { selectedResultTab = 1 }
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = "View Matching Playlists (${searchPlaylists.size})",
+                                        color = DarkBackground,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
                         }
                     }
                 } else {
@@ -482,67 +513,6 @@ fun SearchScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 120.dp)
                     ) {
-                        // Horizontal Related Playlists Carousel
-                        if (searchPlaylists.isNotEmpty()) {
-                            item {
-                                Column(modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 18.dp, vertical = 4.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "📂 Related Playlists (${searchPlaylists.size})",
-                                            color = TextPrimary,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = "View All →",
-                                            color = NeonCyan,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .clickable { selectedResultTab = 1 }
-                                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                                        )
-                                    }
-
-                                    Spacer(modifier = Modifier.height(6.dp))
-
-                                    LazyRow(
-                                        contentPadding = PaddingValues(horizontal = 16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        items(searchPlaylists.take(6), key = { it.id }) { plItem ->
-                                            SearchPlaylistChip(
-                                                item = plItem,
-                                                onClick = {
-                                                    if (plItem.isUserPlaylist && plItem.userPlaylist != null) {
-                                                        viewModel.openCustomPlaylist(plItem.userPlaylist)
-                                                    } else {
-                                                        viewModel.openFeaturedPlaylist(
-                                                            id = plItem.id,
-                                                            title = plItem.title,
-                                                            subtitle = plItem.subtitle,
-                                                            language = plItem.language,
-                                                            coverUrl = plItem.coverUrl,
-                                                            searchQuery = plItem.searchQuery
-                                                        )
-                                                    }
-                                                }
-                                            )
-                                        }
-                                    }
-
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                }
-                            }
-                        }
-
                         item {
                             Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) {
                                 Text(
@@ -559,24 +529,7 @@ fun SearchScreen(
                             }
                         }
 
-                        if (results.isEmpty()) {
-                            item {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(32.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "No individual songs found, but check out related playlists above or in the Playlists tab!",
-                                        color = TextMuted,
-                                        fontSize = 13.sp,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        } else {
-                            itemsIndexed(results) { index, song ->
+                        itemsIndexed(results) { index, song ->
                                 val isThisPlaying = (effectivePlayingId == song.videoId)
                                 val isFav = favorites.any { it.videoId.trim() == song.videoId.trim() }
                                 YouTubeSongRowItem(
@@ -610,7 +563,6 @@ fun SearchScreen(
                             }
                         }
                     }
-                }
             } else {
                 // ── 4. PLAYLISTS TAB ──
                 if (searchPlaylists.isEmpty()) {

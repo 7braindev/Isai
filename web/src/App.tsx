@@ -888,27 +888,40 @@ export function App() {
       const era = detectSongEra(seedSong)
       const eraPrefix = era ? `${era} ` : ''
 
-      const cleanTitle = (seedSong.title || '')
-        .replace(/\s*[|•].*$/, '')
-        .replaceAll(/\s*\(.*?(official|video|audio|lyrics|hd|4k|song|teaser|trailer|promo).*?\)/gi, '')
-        .replaceAll(/\s*\[.*?(official|video|audio|lyrics|hd|4k|song|teaser|trailer|promo).*?\]/gi, '')
-        .trim()
-
       const queries: string[] = []
-      if (cleanTitle) {
-        queries.push(`${cleanTitle} ${primaryLang}`)
-      }
       queries.push(moodQuery)
-      if (artist) {
-        queries.push(`${artist} ${primaryLang} hits`, `${artist} ${primaryLang} songs`)
-      }
       if (seedMood === 'MELODY_ROMANCE') {
         queries.push(
           `${primaryLang} ${eraPrefix}romantic love melody hit songs`,
-          `${primaryLang} ${eraPrefix}feel good love hits`
+          `${primaryLang} ${eraPrefix}feel good love hits`,
+          `${primaryLang} evergreen romantic love songs`
+        )
+      } else if (seedMood === 'PARTY_KUTHU') {
+        queries.push(
+          `${primaryLang} ${eraPrefix}party kuthu dance songs`,
+          `${primaryLang} ${eraPrefix}dappan kuthu fast beat songs`,
+          `${primaryLang} top kuthu dance celebration hits`
+        )
+      } else if (seedMood === 'GANA_FOLK') {
+        queries.push(
+          `${primaryLang} ${eraPrefix}gana folk songs`,
+          `${primaryLang} marana gana kuthu hits`
+        )
+      } else if (seedMood === 'SAD_HEARTBREAK') {
+        queries.push(
+          `${primaryLang} ${eraPrefix}sad breakup emotional songs`,
+          `${primaryLang} heartbreak feeling songs`
+        )
+      } else if (seedMood === 'INTRO_MASS') {
+        queries.push(
+          `${primaryLang} ${eraPrefix}mass hero intro entry hit songs`,
+          `${primaryLang} mass action bgm songs`
         )
       } else {
         queries.push(`${primaryLang} ${eraPrefix}evergreen hit songs`)
+      }
+      if (artist) {
+        queries.push(`${artist} ${primaryLang} hits`, `${artist} ${primaryLang} songs`)
       }
 
       // Fetch candidates with bounded retry

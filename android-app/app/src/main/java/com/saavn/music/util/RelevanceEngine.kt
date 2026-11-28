@@ -72,7 +72,14 @@ object RelevanceEngine {
         "heeriye", "kesariya", "tum hi ho", "channa mereya", "apna bana le", "o maahi", "ve kamleya", "samjhawan",
         "agar tum saath ho", "tere vaaste", "shayad", "hawayein", "phir aur kya chahiye", "sajni", "naina", "ishq",
         "mohabbat", "deewana", "pyaar", "dil", "unplugged melody", "acoustic love", "love duet", "melody hits", "love hits",
-        "kadhal hits", "melody songs", "love songs", "romantic hits"
+        "kadhal hits", "melody songs", "love songs", "romantic hits", "mudhal nee mudivum nee", "naan pizhai", "aasa kooda",
+        "chillanjirukkiye", "vilambara idaiveli", "veyyon silli", "kadhal sadugudu", "ennavale", "kannalane", "uyire uyire",
+        "poongatrile", "malargale", "thangamey", "thaen thaen", "partha mudhal", "ennavendru", "mounam pesum", "thendral vandhu",
+        "rasathi unna", "kannukkul pothivaippen", "aarariraro", "kaatru veliyidai", "vaan varuvan", "adiga adiga", "inkem inkem",
+        "butta bomma", "choosi choodangane", "priyathama", "hridayam", "onakkaaga", "hi nanna", "kanave kalaiyadhe",
+        "ennodu nee", "kannamma", "kannazhaga", "kadhale kadhale", "nenjukkul peidhidum", "anbil avan", "vaseegara",
+        "munbe vaa", "thalli pogathey", "maruvaarthai", "kurumugil", "innum konjam", "new york nagaram", "hosanna",
+        "megham karukatha", "megam karukatha", "unakkenna venum", "enna solla", "sirikkadhey", "neeyum naanum anbe", "sita ramam"
     )
 
     private val MELODY_ARTISTS = listOf(
@@ -86,10 +93,20 @@ object RelevanceEngine {
     )
 
     private val KUTHU_KEYWORDS = listOf(
-        "kuthu", "party", "dance", "dappankuthu", "rowdy baby", "kaavaalaa",
-        "local", "chilla", "goli soda", "dandanakka", "machan", "donu donu",
+        "kuthu", "koothu", "kuththu", "party", "dance", "dappan", "dappankuthu", "rowdy baby", "kaavaalaa", "kavala",
+        "local", "thara local", "chilla", "goli soda", "dandanakka", "machan", "donu donu",
         "sodakku", "sarattu vandiyila", "sarakku", "vaathi coming", "dippam dappam",
-        "thee thalapathy", "nakku mukka", "tasakku", "appa takkaru"
+        "thee thalapathy", "nakku mukka", "tasakku", "appa takkaru", "aaluma doluma",
+        "jithu jilladi", "jalabulanjangu", "naa ready", "badass", "matta", "whistle", "verithanam",
+        "ranjithame", "jimikki ponnu", "otha sollaala", "va machaney", "gubeer", "pottu thaakku",
+        "pistah", "jingunamani", "vaadi pulla", "varalam vaa", "appadi podu", "ottagatha kattiko",
+        "bale lakka", "oru kuchi", "chinna machan", "sandakozhi", "jimmiki kammal", "enjoy enjaami",
+        "private party", "chellamma", "single pasanga", "rakita rakita", "morattu single",
+        "danga maari", "selfie pulla", "open the tasmac", "ullaallaa", "maari thara local",
+        "chill bro", "jingi chakka", "kacheri", "kalyanam than katti", "machan meesa",
+        "aal thotta boopathy", "thirunelveli halwada", "karuppu nerathazhagi", "manmatha raasa",
+        "kurchi madathapetti", "tauba tauba", "aayi nai", "fast beat", "dance beat", "dj remix",
+        "party songs", "kuthu songs", "kuthu hits", "dance hits", "party dance"
     )
 
     private val SAD_KEYWORDS = listOf(
@@ -427,6 +444,18 @@ object RelevanceEngine {
             return -9999
         }
 
+        // 0. Strict Rejection of Target Song Clones, Covers, Reprises, Instrumental & Same Titles
+        if (isSameSongOrDuplicate(target, candidate)) {
+            return -999
+        }
+        val targetBase = cleanBaseTitle(target.title)
+        val candBase = cleanBaseTitle(candidate.title)
+        if (targetBase.length >= 4 && candBase.length >= 4) {
+            if (targetBase == candBase || targetBase.contains(candBase) || candBase.contains(targetBase)) {
+                return -999 // Strictly reject any variant or cover of the target song
+            }
+        }
+
         val targetLang = target.language.ifBlank { detectSongLanguage(target) }.lowercase().trim()
         val candidateLang = candidate.language.ifBlank { detectSongLanguage(candidate) }.lowercase().trim()
 
@@ -453,6 +482,8 @@ object RelevanceEngine {
             }
         } else if (targetMood == candidateMood && targetMood != SongMood.GENERAL) {
             score += 100 // Exact mood match (Love stays with Love, Motivation with Motivation)
+        } else if (targetMood == candidateMood && targetMood == SongMood.GENERAL) {
+            score += 60 // Baseline category match for general songs
         } else if (targetMood == SongMood.MOTIVATION_INSPIRING) {
             if (candidateMood == SongMood.INTRO_MASS) {
                 score += 35 // Mass / Inspiring have high energetic synergy
@@ -514,12 +545,12 @@ object RelevanceEngine {
             score += 35
         }
 
-        // 3. Title / Movie Match
-        val targetTokens = normalize(target.title).split(" ").filter { it.length > 3 }
-        val candText = normalize(candidate.title)
-        for (token in targetTokens) {
-            if (candText.contains(token)) {
-                score += 20
+        // 3. Film / Album Match (Only for actual films, NOT single word clones)
+        val targetNorm = normalize(target.title)
+        val candNorm = normalize(candidate.title)
+        for ((film, _) in KNOWN_FILM_YEARS) {
+            if (film.length >= 4 && targetNorm.contains(film) && candNorm.contains(film)) {
+                score += 25 // Both songs from the same movie soundtrack
                 break
             }
         }
@@ -555,7 +586,7 @@ object RelevanceEngine {
 
         // 6. Preferred Language Boost
         for (lang in preferredLanguages) {
-            if (candText.contains(lang.lowercase())) {
+            if (candNorm.contains(lang.lowercase())) {
                 score += 20
                 break
             }
@@ -591,6 +622,7 @@ object RelevanceEngine {
         return rawTitle
             .lowercase()
             .replace(Regex("^(official\\s*(video|audio|lyric(al)?\\s*video)?|lyric(al)?\\s*video|video\\s*song|full\\s*song|audio\\s*song)\\s*[:|-]\\s*", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("(?i)\\b(official\\s*(video|audio|lyric(al)?\\s*video)?|lyric(al)?\\s*video|video\\s*song|full\\s*song|audio\\s*song|hd\\s*video|4k|reprise|cover|instrumental|karaoke|acoustic|8d|remix|unplugged|slowed|reverb|status|bgm|ringtone|teaser|trailer|promo)\\b"), "")
             .replace(Regex("\\(.*?\\)"), "")
             .replace(Regex("\\[.*?\\]"), "")
             .replace(Regex("\\s*[|–—:-].*"), "")
@@ -629,8 +661,8 @@ object RelevanceEngine {
         val baseB = cleanBaseTitle(songB.title)
         if (baseA.isEmpty() || baseB.isEmpty()) return false
         if (baseA == baseB) return true
-        if (baseA.length >= 5 && baseB.contains(baseA)) return true
-        if (baseB.length >= 5 && baseA.contains(baseB)) return true
+        if (baseA.length >= 4 && baseB.contains(baseA)) return true
+        if (baseB.length >= 4 && baseA.contains(baseB)) return true
         return false
     }
 

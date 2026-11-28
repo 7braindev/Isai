@@ -411,35 +411,6 @@ fun HomeScreen(
             }
         }
 
-        // 2. Search Section (Full-width Search Bar)
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(DarkSurfaceVariant)
-                    .border(1.dp, GlassBorderSubtle, RoundedCornerShape(16.dp))
-                    .clickable { viewModel.setScreen(AppScreen.SEARCH) }
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Search",
-                        tint = IsaiLime,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "Search songs, artists, albums…",
-                        color = TextMuted,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-        }
-
         // 3. Continue Listening Section (Hidden when history is empty)
         if (recentlyPlayed.isNotEmpty()) {
             item {
